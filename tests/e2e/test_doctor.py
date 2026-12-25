@@ -61,10 +61,11 @@ def test_card_switched_off(lab):
 def test_wrong_port(lab):
     card = lab.card("interne")
     until(lambda: lab.output(INTERNAL), what="sortie de la carte")
-    lab.run("port", INTERNAL, "analog-output-headphones")
     card.port("analog-output-headphones", False)
     unplugged = lambda: any(not p["available"] for p in lab.output(INTERNAL)["ports"])
     until(unplugged, what="casque débranché")
+    # La carte quitte d'elle-même un port débranché : la panne vient d'un port choisi à la main.
+    lab.run("port", INTERNAL, "analog-output-headphones")
     apply(lab, problem(lab, "Sortie")["fix"])
     assert diagnose(lab)[0]["Sortie"]["verdict"] == "ok"
 

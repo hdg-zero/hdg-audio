@@ -15,6 +15,11 @@ def wpctl(lab, target="@DEFAULT_AUDIO_SINK@"):
     return float(lab.tool("wpctl", "get-volume", str(target)).split()[1])
 
 
+def reaches(card, wanted):
+    """La trace de la carte passe par un tube : elle peut arriver juste après la fin de la commande."""
+    until(lambda: abs(card.volumes(SPEAKER)[-1] - wanted) < 0.005, what=f"volume de {wanted} reçu par la carte")
+
+
 def assert_gradual(volumes, step=0.021):
     """Aucune hausse d'un seul coup : 2 points au plus entre deux volumes reçus par la carte."""
     jumps = [after - before for before, after in zip(volumes, volumes[1:])]
@@ -77,15 +82,18 @@ def test_a_rise_is_never_abrupt_and_a_fall_is_immediate(lab):
     card = lab.card("interne")
     until(lambda: lab.state()["outputs"], what="sortie de la carte")
     lab.run("volume", "sortie", 20)
+    reaches(card, 0.2)
     received = len(card.volumes(SPEAKER))
     start = time.monotonic()
     lab.run("volume", "sortie", 90)
     assert 0.6 < time.monotonic() - start < 1.8
+    reaches(card, 0.9)
     rise = [0.2, *card.volumes(SPEAKER)[received:]]
     assert_gradual(rise)
     assert abs(rise[-1] - 0.9) < 0.01
     received = len(card.volumes(SPEAKER))
     lab.run("volume", "sortie", 10)
+    reaches(card, 0.1)
     assert card.volumes(SPEAKER)[received:] == [0.1], "une baisse se fait en un seul pas"
 
 
@@ -95,7 +103,7 @@ def test_every_rise_reaches_its_target(lab):
     for _ in range(15):
         lab.run("volume", "sortie", 20)
         lab.run("volume", "sortie", 45)
-        assert abs(card.volumes(SPEAKER)[-1] - 0.45) < 0.005
+        reaches(card, 0.45)
 
 
 def test_a_drag_to_the_top_is_smoothed(lab):
