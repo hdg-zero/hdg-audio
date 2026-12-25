@@ -57,6 +57,10 @@ const ECHO: Duration = Duration::from_millis(500);
 /// pas toujours un petit changement.
 const PATIENCE: Duration = Duration::from_millis(60);
 
+/// Une réponse vide est redemandée : pendant qu'une carte change, PipeWire en donne parfois une, alors que
+/// la route est toujours là. Au bout de quelques-unes, il n'y a vraiment plus rien.
+const EMPTY: u32 = 3;
+
 const EPIPE: i32 = -32;
 
 /// Changement de volume demandé.
@@ -99,6 +103,8 @@ struct Pending {
     /// Le paramètre a encore changé entre-temps : il faudra le relire. Une seule lecture à la fois,
     /// pour que deux réponses ne se mélangent pas.
     again: bool,
+    /// Réponses vides déjà reçues.
+    empty: u32,
 }
 
 struct Link {
@@ -551,9 +557,16 @@ impl Mixer {
         }
         for (id, kind) in ready {
             // Absent si l'objet a disparu.
-            let Some(Pending { values, again }) = link.pending.remove(&(id, kind)) else { continue };
-            if again {
+            let Some(Pending { values, again, empty }) = link.pending.remove(&(id, kind)) else { continue };
+            let doubtful = values.is_empty() && empty < EMPTY;
+            if again || doubtful {
                 link.read(id, kind);
+            }
+            if doubtful {
+                if let Some(pending) = link.pending.get_mut(&(id, kind)) {
+                    pending.empty = empty + 1;
+                }
+                continue;
             }
             if let Some(node) = self.world.nodes.get_mut(&id) {
                 // Un nœud annonce ses volumes parmi d'autres propriétés, parfois en plusieurs objets.

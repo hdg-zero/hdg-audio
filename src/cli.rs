@@ -8,7 +8,7 @@ use std::{
 };
 
 use anyhow::{Context as _, bail};
-use clap::{CommandFactory as _, Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum};
 use serde::Serialize;
 
 use crate::{
@@ -24,6 +24,9 @@ const READY: Duration = Duration::from_secs(3);
 /// Attente d'un choix que WirePlumber applique. Un casque Bluetooth met plusieurs secondes à changer
 /// de codec.
 const APPLIED: Duration = Duration::from_secs(8);
+
+/// Attente d'une sortie par défaut, quand il y a des sorties et qu'aucune n'est encore choisie.
+const HESITATION: Duration = Duration::from_millis(400);
 
 /// Un volume change en une seconde et demie au plus.
 const VOLUME: Duration = Duration::from_secs(4);
@@ -101,9 +104,6 @@ enum Command {
     /// Relie la fenêtre à PipeWire, par l'entrée et la sortie standard
     #[command(hide = true)]
     Bridge,
-    /// Complétion pour un shell
-    #[command(hide = true)]
-    Completions { shell: clap_complete::Shell },
 }
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
@@ -313,11 +313,6 @@ impl Cli {
             Command::Doctor => return output.doctor(),
             Command::Ui { toggle } => gui::open(toggle)?,
             Command::Bridge => gui::serve()?,
-            Command::Completions { shell } => {
-                let mut script = Vec::new();
-                clap_complete::generate(shell, &mut Self::command(), "hdg-audio", &mut script);
-                write(&String::from_utf8_lossy(&script));
-            }
         }
         Ok(ExitCode::SUCCESS)
     }
@@ -327,6 +322,12 @@ impl Cli {
 fn ready() -> anyhow::Result<Mixer> {
     let mut mixer = Mixer::new()?;
     mixer.settle(READY)?;
+    // Quand une carte change, WirePlumber retire puis remet la sortie par défaut dans l'instant.
+    let end = Instant::now() + HESITATION;
+    let undecided = |s: &Snapshot| s.wireplumber && !s.outputs.is_empty() && s.default_output().is_none();
+    while mixer.connected() && Instant::now() < end && undecided(&mixer.snapshot()) {
+        mixer.turn(end.saturating_duration_since(Instant::now()));
+    }
     Ok(mixer)
 }
 
@@ -685,6 +686,8 @@ fn value(item: &Item<'_>) -> serde_json::Result<serde_json::Value> {
 
 #[cfg(test)]
 mod tests {
+    use clap::CommandFactory as _;
+
     use super::*;
 
     #[test]

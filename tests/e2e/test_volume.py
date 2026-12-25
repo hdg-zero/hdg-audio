@@ -89,6 +89,15 @@ def test_a_rise_is_never_abrupt_and_a_fall_is_immediate(lab):
     assert card.volumes(SPEAKER)[received:] == [0.1], "une baisse se fait en un seul pas"
 
 
+def test_every_rise_reaches_its_target(lab):
+    """Pendant qu'une carte change, PipeWire répond parfois que rien n'est actif : la hausse s'arrêtait en chemin."""
+    card = lab.card("interne")
+    for _ in range(15):
+        lab.run("volume", "sortie", 20)
+        lab.run("volume", "sortie", 45)
+        assert abs(card.volumes(SPEAKER)[-1] - 0.45) < 0.005
+
+
 def test_a_drag_to_the_top_is_smoothed(lab):
     card = lab.card("interne")
     until(lambda: lab.state()["outputs"], what="sortie de la carte")

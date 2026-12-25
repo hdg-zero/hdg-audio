@@ -210,12 +210,17 @@ class Lab:
         node = next(e for e in state["outputs"] + state["inputs"] if e["name"] == name)
         self.tool("pw-cli", "destroy", str(node["id"]))
 
-    def sound(self, level=0.5, seconds=60):
-        path = self.folder / f"son-{level}.wav"
+    def sound(self, left=0.5, right=0.0, seconds=60):
+        path = self.folder / f"son-{left}-{right}.wav"
         if not path.exists():
             rate = 48000
+
+            def wave_at(time):
+                return math.sin(math.tau * 440 * time)
+
             one = b"".join(
-                struct.pack("<hh", int(32767 * level * math.sin(math.tau * 440 * n / rate)), 0) for n in range(rate)
+                struct.pack("<hh", *(int(32767 * level * wave_at(n / rate)) for level in (left, right)))
+                for n in range(rate)
             )
             with wave.open(str(path), "wb") as file:
                 file.setnchannels(2)
@@ -224,11 +229,11 @@ class Lab:
                 file.writeframes(one * seconds)
         return path
 
-    def play(self, name, title="Concert", level=0.5):
-        """Application qui joue un son, à gauche seulement."""
+    def play(self, name, title="Concert", level=0.5, right=0.0):
+        """Application qui joue un son, à gauche seulement par défaut."""
         properties = json.dumps({"application.name": name, "media.name": title, "node.name": name})
         process = subprocess.Popen(
-            ["pw-cat", "--playback", "-P", properties, str(self.sound(level))], env=self.env, stderr=subprocess.DEVNULL
+            ["pw-cat", "--playback", "-P", properties, str(self.sound(level, right))], env=self.env, stderr=subprocess.DEVNULL
         )
         self.others.append(process)
         until(lambda: (self.app(name) or {}).get("device"), what=f"application {name}")
@@ -248,6 +253,7 @@ class Lab:
     def card(self, kind):
         card = Card(self, kind)
         self.others.append(card.process)
+        until(lambda: any(o["default"] for o in self.state().get("outputs", [])), what="sortie par défaut")
         return card
 
     def bridge(self):
