@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "ui/**", "tests/ui/**", LICENSE]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "ui/**", "tests/ui/**", LICENSE]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau commit rend l'exécution précédente inutile.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Un seul travail : la compilation est partagée entre toutes les vérifications. Il tourne sur Arch, avec
+  # les versions de PipeWire et de WirePlumber que les utilisateurs ont.
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:latest
+      options: --init
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      # Arch ne prend pas en charge les mises à jour partielles : tout est mis à jour.
+      - name: Installer les paquets
+        run: |
+          pacman -Syu --noconfirm --needed actionlint clang dbus gcc git pipewire pipewire-audio \
+            pipewire-pulse pkgconf procps-ng python-pytest rust shellcheck wireplumber
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Scripts et flux
+        run: |
+          shellcheck scripts/*.sh packaging/*.sh
+          actionlint
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests unitaires
+        run: cargo test --locked
+
+      - name: Essais sur un vrai PipeWire
+        run: scripts/essais.sh

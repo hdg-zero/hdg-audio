@@ -1,0 +1,49 @@
+# Maintainer: hdg-zero <hdg-zero@pm.me>
+pkgname=hdg-audio
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Mélangeur PipeWire en fenêtre et en ligne de commande, alternative à pavucontrol"
+arch=('x86_64' 'aarch64')
+url="https://github.com/hdg-zero/hdg-audio"
+license=('MIT')
+depends=('glibc' 'hicolor-icon-theme' 'inter-font' 'libgcc' 'libpipewire' 'pipewire'
+         'qt6-declarative' 'quickshell' 'ttf-jetbrains-mono-nerd' 'wireplumber')
+makedepends=('cargo' 'clang' 'git' 'pkgconf')
+optdepends=('pipewire-pulse: son des applications PulseAudio')
+# Le profil de publication applique déjà la LTO et retire les symboles.
+options=('!lto' '!debug')
+source=("git+$url.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+  cargo run --frozen --release --example assets -- dist
+}
+
+check() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  cargo test --frozen --lib
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 target/release/hdg-audio -t "$pkgdir/usr/bin"
+  install -d "$pkgdir/usr/share/hdg-audio"
+  cp -r --no-preserve=ownership ui "$pkgdir/usr/share/hdg-audio/"
+  install -Dm644 data/hdg-audio.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 data/hdg-audio.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps"
+  install -Dm644 dist/*.1 -t "$pkgdir/usr/share/man/man1"
+  install -Dm644 dist/hdg-audio.bash "$pkgdir/usr/share/bash-completion/completions/hdg-audio"
+  install -Dm644 dist/_hdg-audio -t "$pkgdir/usr/share/zsh/site-functions"
+  install -Dm644 dist/hdg-audio.fish -t "$pkgdir/usr/share/fish/vendor_completions.d"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}

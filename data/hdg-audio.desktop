@@ -8,6 +8,6 @@ Comment[en]=Adjust PipeWire volumes, outputs and microphones
 Exec=hdg-audio ui
 Icon=hdg-audio
 Terminal=false
-Categories=AudioVideo;Audio;Mixer;Settings;HardwareSettings;
+Categories=AudioVideo;Audio;Mixer;
 Keywords=son;volume;casque;micro;hdmi;bluetooth;pipewire;sound;headphones;microphone;
 StartupWMClass=hdg-audio
