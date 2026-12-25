@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Documentation interactive de hdg-audio : hausse de volume à essayer, carte du système, scénarios pas à pas, diagnostic guidé et commandes.">
+<title>hdg-audio : documentation interactive</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect x='24' y='24' width='464' height='464' rx='120' fill='%23000' stroke='%232b333a' stroke-width='8'/%3E%3Cpath d='M 126 196 V 316 M 386 146 V 366' fill='none' stroke='%233c464f' stroke-width='50'/%3E%3Cpath d='M 256 206 V 416' fill='none' stroke='%239fb6c6' stroke-width='50'/%3E%3Ccircle cx='256' cy='128' r='32' fill='%23eef1f4'/%3E%3C/svg%3E">
+<style>
+/* Palette de ui/theme/Theme.qml. */
+:root {
+  --ground: #000; --plate: #080a0c; --raised: #0c1013; --hover: #11171c;
+  --text: #eef1f4; --muted: #9aa6b0; --accent: #9fb6c6; --ink: #0a0e11;
+  --danger: #e8928c; --warning: #e2bd8f; --success: #9fcbb0;
+  --edge: #1b2126; --edge-strong: #3c464f;
+  --mono: "JetBrains Mono", "JetBrainsMono Nerd Font", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 16px/1.6 Inter, system-ui, sans-serif; }
+a { color: var(--accent); text-underline-offset: .2em; }
+code { font-family: var(--mono); font-size: .88em; font-variant-ligatures: none; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; margin: 0; font-weight: 600; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.9rem); letter-spacing: -.02em; }
+h2 { font-size: 1.6rem; letter-spacing: -.01em; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; max-width: 65ch; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wrap { width: min(1080px, 100% - 2.5rem); margin-inline: auto; }
+
+header { position: sticky; top: 0; z-index: 2; background: var(--ground); border-bottom: 1px solid var(--edge); }
+header .wrap { display: flex; align-items: center; gap: 1.5rem; min-height: 3.75rem; }
+header .name { display: flex; align-items: center; gap: .6rem; font-weight: 600; color: var(--text); text-decoration: none; margin-right: auto; }
+header nav { display: flex; gap: 1.25rem; overflow-x: auto; }
+header nav a { color: var(--muted); text-decoration: none; white-space: nowrap; padding: .5rem 0; }
+header nav a:hover { color: var(--text); }
+
+.hero { display: grid; grid-template-columns: 1fr minmax(0, 1.15fr); gap: 3rem; align-items: center; padding: 4rem 0 5rem; }
+.hero > div:first-child { display: grid; gap: 1.25rem; }
+.hero p { color: var(--muted); font-size: 1.08rem; }
+.hero pre { margin: .5rem 0 0; }
+.shot { display: grid; gap: 1rem; justify-items: center; }
+.shot img { width: 100%; height: auto; aspect-ratio: 860 / 640; border-radius: 14px; border: 1px solid var(--edge); display: block; }
+section { padding: 3.5rem 0; border-top: 1px solid var(--edge); display: grid; gap: 1.5rem; }
+section > p { color: var(--muted); }
+
+pre { background: var(--plate); border: 1px solid var(--edge); border-radius: 12px; padding: 1rem 1.15rem; overflow-x: auto; font: .88rem/1.7 var(--mono); font-variant-ligatures: none; }
+
+/* Choix exclusifs : captures et scénarios. */
+.choices { display: flex; flex-wrap: wrap; gap: .4rem; }
+.choices button { padding: .45rem .95rem; border-radius: 99px; color: var(--muted); border: 1px solid transparent; transition: background .15s, color .15s; }
+.choices button:hover { color: var(--text); background: var(--hover); }
+.choices button[aria-pressed=true] { color: var(--text); background: rgb(159 182 198 / .22); border-color: var(--accent); }
+.shot .choices { justify-content: center; }
+.shot .choices button { padding: .3rem .7rem; font-size: .88rem; }
+
+.map { background: var(--plate); border: 1px solid var(--edge); border-radius: 14px; overflow: hidden; }
+.map svg { display: block; width: 100%; height: auto; }
+.link { stroke: var(--edge-strong); stroke-width: 1.5; fill: none; }
+.link.on { stroke: var(--accent); stroke-width: 3; }
+.pulse { fill: var(--accent); }
+.node { cursor: pointer; }
+.node rect { fill: var(--raised); stroke: var(--edge-strong); stroke-width: 1; transition: fill .2s; }
+.node text { fill: var(--text); font-size: 15px; font-weight: 500; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.node:hover rect { fill: var(--hover); }
+.node.on rect { fill: var(--accent); stroke: var(--accent); }
+.node.on text { fill: var(--ink); }
+.node:focus { outline: none; }
+.node:focus-visible rect { stroke: var(--accent); stroke-width: 3; }
+.told { border-top: 1px solid var(--edge); padding: 1.25rem 1.5rem 1.4rem; display: grid; grid-template-columns: 1fr auto; gap: .35rem 1.5rem; align-items: start; min-height: 9.5rem; }
+.told p { color: var(--muted); }
+.told .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .88rem; }
+.steps { grid-row: 1 / span 3; grid-column: 2; display: flex; gap: .5rem; }
+.step { width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--edge-strong); font-size: 1.1rem; }
+.step:hover:not(:disabled) { background: var(--hover); }
+.step:disabled { opacity: .3; cursor: default; }
+
+/* Hausse progressive */
+.rise { background: var(--plate); border: 1px solid var(--edge); border-radius: 14px; padding: 1.5rem; display: grid; gap: 1.1rem; }
+.rise svg { display: block; width: 100%; height: 220px; }
+.rise .grid { stroke: var(--edge); }
+.rise .asked { fill: none; stroke: var(--warning); stroke-width: 2; stroke-dasharray: 5 5; }
+.rise .sent { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; }
+.rise .slider { display: grid; grid-template-columns: auto 1fr 4rem; gap: 1rem; align-items: center; }
+.rise input { width: 100%; accent-color: var(--accent); height: 2rem; cursor: pointer; }
+.rise output { text-align: right; font-variant-numeric: tabular-nums; }
+.rise .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rise .actions button { padding: .5rem 1rem; border-radius: 12px; background: var(--raised); border: 1px solid var(--edge); }
+.rise .actions button:hover { border-color: var(--accent); }
+.rise p { color: var(--muted); min-height: 3.2em; }
+.key { display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; color: var(--muted); font-size: .88rem; }
+.key span::before { content: ""; display: inline-block; width: 1.6rem; margin-right: .5rem; vertical-align: middle; border-top: 3px solid var(--accent); }
+.key .ask::before { border-top: 2px dashed var(--warning); }
+
+.triage { background: var(--plate); border: 1px solid var(--edge); border-radius: 14px; padding: 1.75rem; display: grid; gap: 1.1rem; min-height: 17rem; align-content: start; }
+.triage p { color: var(--muted); }
+.answers { display: grid; gap: .5rem; justify-items: start; }
+.answers button { text-align: left; padding: .7rem 1.1rem; border-radius: 12px; background: var(--raised); border: 1px solid var(--edge); }
+.answers button:hover { border-color: var(--accent); }
+.back { justify-self: start; color: var(--accent); padding: .3rem 0; }
+
+.find { width: 100%; max-width: 26rem; font: inherit; color: var(--text); background: var(--plate); border: 1px solid var(--edge-strong); border-radius: 12px; padding: .7rem 1rem; }
+.find::placeholder { color: var(--muted); }
+.commands { list-style: none; margin: 0; padding: 0; }
+.commands li[hidden] { display: none; }
+.commands li { display: grid; grid-template-columns: minmax(0, 25rem) 1fr auto; gap: .25rem 1.5rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid var(--edge); }
+.commands code { color: var(--accent); overflow-wrap: anywhere; }
+.commands span { color: var(--muted); }
+.copy { color: var(--muted); font-size: .88rem; padding: .3rem .7rem; border-radius: 99px; border: 1px solid var(--edge); }
+.copy:hover { color: var(--text); border-color: var(--edge-strong); }
+footer { border-top: 1px solid var(--edge); padding: 2rem 0 3rem; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; padding: 2.5rem 0 3rem; }
+  header .name { font-size: 0; gap: 0; }
+  .node text { font-size: 13px; }
+  .told { grid-template-columns: 1fr; padding: 1.1rem 1.15rem 1.25rem; min-height: 16rem; align-content: start; }
+  .steps { grid-row: auto; grid-column: auto; margin-top: .75rem; }
+  .commands li { grid-template-columns: 1fr auto; }
+  .commands code { grid-column: 1; }
+  .commands span { grid-column: 1; }
+  .copy { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+  .pulse { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="name" href="#top"><svg viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><rect x="24" y="24" width="464" height="464" rx="120" fill="#000000" stroke="#2b333a" stroke-width="8"/><path d="M 126 196 V 316 M 386 146 V 366" fill="none" stroke="#3c464f" stroke-width="50"/><path d="M 256 206 V 416" fill="none" stroke="#9fb6c6" stroke-width="50"/><circle cx="256" cy="128" r="32" fill="#eef1f4"/></svg>hdg-audio</a>
+    <nav aria-label="Sections">
+      <a href="#hausse">Volume</a>
+      <a href="#carte">Fonctionnement</a>
+      <a href="#diagnostic">Diagnostic</a>
+      <a href="#commandes">Commandes</a>
+      <a href="https://github.com/hdg-zero/hdg-audio">Dépôt</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <h1>Le son de votre session, sans surprise</h1>
+      <p>Une alternative à pavucontrol pour PipeWire et WirePlumber, sur Arch Linux. Volumes, sorties, profils et codecs, en fenêtre ou en ligne de commande. Rien ne tourne quand la fenêtre est fermée.</p>
+      <pre tabindex="0"><code>curl -LO https://github.com/hdg-zero/hdg-audio/releases/latest/download/hdg-audio-x86_64.pkg.tar.zst
+sudo pacman -U hdg-audio-x86_64.pkg.tar.zst
+hdg-audio ui</code></pre>
+      <p>Version 0.1, éprouvée sur un vrai PipeWire avec des périphériques virtuels, pas encore avec du vrai matériel&nbsp;: lire les <a href="https://github.com/hdg-zero/hdg-audio/blob/main/docs/limites.md">limites</a>.</p>
+    </div>
+    <div class="shot">
+      <img id="shot" src="img/melangeur.webp" width="860" height="640" alt="">
+      <div class="choices" id="shots" role="group" aria-label="Captures de l'interface"></div>
+    </div>
+  </div>
+
+  <section id="hausse" class="wrap">
+    <h2>Un volume ne saute jamais vers le haut</h2>
+    <p>Déplacer le curseur, puis essayer d'interrompre une hausse. Le temps est ralenti quatre fois.</p>
+    <div class="rise">
+      <svg id="plot" viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="Volume demandé et volume envoyé, au fil du temps"></svg>
+      <div class="key"><span class="ask">Volume demandé</span><span>Volume envoyé à PipeWire</span></div>
+      <div class="slider">
+        <label for="wanted">Sortie</label>
+        <input id="wanted" type="range" min="0" max="100" value="20">
+        <output id="heard" for="wanted">20 %</output>
+      </div>
+      <div class="actions">
+        <button type="button" id="up">Demander 100 %</button>
+        <button type="button" id="down">Demander 10 %</button>
+        <button type="button" id="other">Un autre programme baisse à 15 %</button>
+        <button type="button" id="unplug">Débrancher la sortie</button>
+      </div>
+      <p id="why" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="carte" class="wrap">
+    <h2>Qui parle à qui</h2>
+    <p>Choisir une situation et la suivre pas à pas, ou toucher un élément pour savoir ce qu'il fait.</p>
+    <div class="choices" id="scenarios" role="group" aria-label="Situations"></div>
+    <div class="map">
+      <svg id="map" role="group" aria-label="Carte du système"></svg>
+      <div class="told" aria-live="polite">
+        <span class="count" id="count"></span>
+        <h3 id="told-title"></h3>
+        <p id="told-text"></p>
+        <div class="steps">
+          <button class="step" id="previous" aria-label="Étape précédente">←</button>
+          <button class="step" id="next" aria-label="Étape suivante">→</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="diagnostic" class="wrap">
+    <h2>Ça ne marche pas</h2>
+    <p><code>hdg-audio doctor</code> fait ces vérifications tout seul. À défaut, répondre aux questions.</p>
+    <div class="triage" id="triage" aria-live="polite"></div>
+  </section>
+
+  <section id="commandes" class="wrap">
+    <h2>Commandes</h2>
+    <input class="find" id="find" type="search" placeholder="Filtrer : balance, casque, couper…" aria-label="Filtrer les commandes">
+    <ul class="commands" id="commands"></ul>
+    <p id="none" hidden>Aucune commande ne correspond.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/hdg-zero/hdg-audio/blob/main/docs/utilisation.md">Utilisation</a>
+    <a href="https://github.com/hdg-zero/hdg-audio/blob/main/docs/architecture.md">Architecture</a>
+    <a href="https://github.com/hdg-zero/hdg-audio/blob/main/docs/limites.md">Limites</a>
+    <a href="https://github.com/hdg-zero/hdg-audio/blob/main/CONTRIBUTING.md">Contribuer</a>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const make = (tag, text, attributes = {}) => {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  return element;
+};
+/** Groupe de boutons dont un seul est actif. Rend la fonction qui en choisit un. */
+const choices = (parent, labels, chosen) => {
+  const buttons = labels.map((label, index) => {
+    const button = make("button", label, { type: "button" });
+    button.onclick = () => pick(index);
+    return button;
+  });
+  const pick = index => {
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+    if (index >= 0) chosen(index);
+  };
+  parent.append(...buttons);
+  return pick;
+};
+
+/* Captures */
+const SHOTS = [
+  ["Mélangeur", "melangeur", "Sortie, applications, enregistrements et micro, avec leur niveau en direct"],
+  ["Sorties", "sorties", "Toutes les sorties, et celle par défaut"],
+  ["Détail", "detail", "Détail d'une sortie : balance, canaux, port et profil"],
+  ["Destination", "destination", "Choix de la sortie d'une application"],
+  ["Bluetooth", "bluetooth", "Profils et codecs d'un casque Bluetooth"],
+];
+choices($("shots"), SHOTS.map(s => s[0]), i => {
+  $("shot").src = `img/${SHOTS[i][1]}.webp`;
+  $("shot").alt = SHOTS[i][2];
+})(0);
+
+/* Hausse progressive : mêmes règles que src/volume.rs, au ralenti. */
+const TICK = 20, SLOW = 4, SPAN = 100;
+let wanted = 20, sent = 20, past = Array(SPAN).fill([20, 20]), quiet = SPAN, timer = null;
+const plot = (tag, attributes) => {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  $("plot").append(element);
+  return element;
+};
+const height = v => 210 - 2 * v;
+for (const v of [0, 50, 100]) plot("path", { class: "grid", d: `M0 ${height(v)}H1000`, "vector-effect": "non-scaling-stroke" });
+const asked = plot("path", { class: "asked", "vector-effect": "non-scaling-stroke" });
+const real = plot("path", { class: "sent", "vector-effect": "non-scaling-stroke" });
+const paint = () => {
+  const line = i => past.map((p, x) => `${x ? "L" : "M"}${(x * 1000 / (SPAN - 1)).toFixed(1)} ${height(p[i])}`).join("");
+  asked.setAttribute("d", line(0));
+  real.setAttribute("d", line(1));
+  $("heard").textContent = `${sent} %`;
+};
+const beat = () => {
+  sent = wanted < sent ? wanted : Math.min(wanted, sent + 2);
+  past = [...past.slice(1), [wanted, sent]];
+  paint();
+  // Le tracé s'arrête une fois sorti de l'écran, comme hdg-audio au repos.
+  quiet = sent === wanted ? quiet + 1 : 0;
+  if (quiet >= SPAN) { clearInterval(timer); timer = null; }
+};
+const aim = (value, why) => {
+  wanted = value;
+  $("wanted").value = value;
+  $("why").textContent = why;
+  quiet = 0;
+  timer ??= setInterval(beat, TICK * SLOW);
+};
+const request = value => aim(value, value > sent
+  ? `Hausse de ${value - sent} points : 2 points toutes les 20 ms au plus, soit ${Math.ceil((value - sent) / 2) * TICK} ms au moins. Chaque pas attend que PipeWire ait confirmé le précédent.`
+  : "Une baisse est appliquée aussitôt : baisser un son trop fort n'attend pas.");
+$("wanted").oninput = () => request(+$("wanted").value);
+$("up").onclick = () => request(100);
+$("down").onclick = () => request(10);
+$("other").onclick = () => {
+  const rising = sent < wanted;
+  sent = Math.min(sent, 15);
+  aim(sent, rising
+    ? "Une touche du clavier ou un autre programme a repris la main pendant la hausse : elle est abandonnée."
+    : "Le curseur suit ce que PipeWire annonce, d'où que vienne le changement.");
+};
+$("unplug").onclick = () => {
+  const rising = sent < wanted;
+  aim(sent, rising
+    ? "Le périphérique a disparu : la hausse est abandonnée. À son retour, il reprend le volume que WirePlumber a retenu, et la hausse ne repart pas."
+    : "Aucune hausse n'est en cours. Demander 100 %, puis débrancher avant la fin.");
+};
+$("why").textContent = "Le volume est à 20 %.";
+paint();
+
+/* Carte */
+const NODES = {
+  ui: ["Fenêtre", "Fenêtre Quickshell. Une simple vue : elle montre l'état reçu et envoie des demandes. Toutes les règles sont dans hdg-audio."],
+  bridge: ["Pont", "hdg-audio bridge, lancé par la fenêtre et fermé avec elle. 2,7 Mo de mémoire, et aucun réveil du processeur quand rien ne change."],
+  cli: ["Terminal", "La commande hdg-audio. Le même code que le pont, le temps d'une commande."],
+  pw: ["PipeWire", "Le serveur de son. Il transporte et mélange le son, et annonce chaque changement à ceux qui l'écoutent."],
+  wp: ["WirePlumber", "Le gestionnaire de session. Il applique les choix, les mémorise et les rétablit au démarrage. hdg-audio n'a aucun réglage à côté."],
+  app: ["Application", "Un navigateur, un lecteur, une visioconférence. Elle ignore tout de hdg-audio."],
+  device: ["Carte, casque", "Carte son, écran HDMI ou casque Bluetooth, avec ses profils et ses ports."],
+};
+const LINKS = ["ui-bridge", "bridge-pw", "cli-pw", "pw-wp", "app-pw", "pw-device"];
+const LAYOUTS = {
+  wide: { size: [1000, 400], box: [150, 62], at: { ui: [105, 90], bridge: [340, 90], cli: [105, 310], pw: [590, 200], wp: [590, 335], app: [590, 65], device: [880, 200] } },
+  narrow: { size: [360, 420], box: [104, 48], at: { ui: [60, 45], bridge: [60, 155], cli: [60, 310], pw: [180, 230], wp: [180, 375], app: [180, 45], device: [300, 230] } },
+};
+const SCENARIOS = [
+  ["Ouvrir la fenêtre", [
+    ["ui", "bridge", "La fenêtre lance le pont", "« hdg-audio ui » ouvre la fenêtre, qui démarre son pont. Si elle est déjà ouverte, elle revient au premier plan."],
+    ["bridge", "pw", "Énumération", "Le pont demande la liste des objets et s'abonne à leurs changements. Il n'interroge plus rien ensuite."],
+    ["bridge", "ui", "État complet", "Sorties, entrées, applications et cartes arrivent en une ligne JSON. Une nouvelle ligne suit chaque changement."],
+    ["ui", "bridge", "Niveaux à lire", "La fenêtre indique les objets affichés. Seuls ceux-là sont mesurés, et plus aucun si elle passe sur un autre bureau."],
+    ["pw", "bridge", "Trente maxima par seconde", "PipeWire calcule la crête de chaque canal. Le son lui-même n'arrive jamais jusqu'au pont."],
+    ["ui", "bridge", "Fermeture", "Le pont mène à son terme la hausse en cours, puis s'arrête. Il ne reste aucun processus."],
+  ]],
+  ["Monter le volume", [
+    ["ui", "bridge", "90 %", "Le curseur est lâché à 90 %. Le pont vise un objet, un port et un nombre de canaux précis."],
+    ["bridge", "pw", "Deux points de plus", "Le premier pas part, avec la balance conservée."],
+    ["pw", "device", "Application", "Le volume va à la carte, par le port actif. Le casque et les haut-parleurs gardent chacun le leur."],
+    ["pw", "bridge", "Confirmation", "Le pas suivant attend cette confirmation, et 20 ms au moins. Une valeur inattendue arrête la hausse."],
+    ["pw", "wp", "Mémoire", "WirePlumber retient le volume de ce port. Il le rétablira au prochain démarrage."],
+  ]],
+  ["Déplacer une application", [
+    ["cli", "pw", "Un souhait", "« hdg-audio move firefox casque » inscrit la destination dans les métadonnées de PipeWire."],
+    ["pw", "wp", "WirePlumber décide", "Il lit la destination, vérifie qu'elle existe et retient ce choix pour cette application."],
+    ["wp", "pw", "Nouveau lien", "Il relie l'application à sa nouvelle sortie. La lecture continue."],
+    ["pw", "cli", "Confirmé", "La commande rend la main quand le lien est en place. Un refus sort avec une erreur."],
+  ]],
+  ["Débrancher un casque", [
+    ["device", "pw", "Disparition", "Le casque s'éteint pendant qu'on règle son volume."],
+    ["pw", "bridge", "Annonce", "La hausse en cours est abandonnée et l'objet quitte l'état. Son numéro de série ne sera jamais réutilisé : un clic tardif ne touche pas un autre appareil."],
+    ["wp", "pw", "Sortie de repli", "WirePlumber relie les applications à une autre sortie, au volume retenu pour elle."],
+    ["bridge", "ui", "La ligne disparaît", "La fenêtre revient à la liste si le casque était ouvert en détail."],
+    ["wp", "pw", "Retour du casque", "Il redevient la sortie par défaut s'il l'était, avec le volume que WirePlumber a retenu."],
+  ]],
+  ["Redémarrer PipeWire", [
+    ["pw", "bridge", "Connexion perdue", "Le pont vide son état et oublie les demandes en cours."],
+    ["bridge", "ui", "Page de panne", "La fenêtre dit que PipeWire ne répond pas et donne la commande qui répare."],
+    ["bridge", "pw", "Nouvel essai", "Une tentative par seconde, tant que la fenêtre est ouverte."],
+    ["wp", "pw", "Réglages rétablis", "WirePlumber remet les profils, les volumes et les choix par défaut."],
+    ["bridge", "ui", "Tout revient", "La fenêtre affiche le nouvel état sans avoir été relancée."],
+  ]],
+];
+
+const SVG = "http://www.w3.org/2000/svg";
+const draw = (tag, attributes, parent) => {
+  const element = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  parent.append(element);
+  return element;
+};
+const narrow = matchMedia("(max-width: 760px)");
+let layout, nodes, links, scenario = 0, step = 0;
+
+function drawMap() {
+  layout = narrow.matches ? LAYOUTS.narrow : LAYOUTS.wide;
+  const [w, h] = layout.box;
+  $("map").replaceChildren();
+  $("map").setAttribute("viewBox", `0 0 ${layout.size.join(" ")}`);
+  links = Object.fromEntries(LINKS.map(name => {
+    const [a, b] = name.split("-").map(n => layout.at[n]);
+    return [name, draw("path", { d: `M${a}L${b}`, class: "link" }, $("map"))];
+  }));
+  nodes = Object.fromEntries(Object.entries(NODES).map(([name, [label]]) => {
+    const [x, y] = layout.at[name];
+    const group = draw("g", { class: "node", tabindex: 0, role: "button", "aria-label": label }, $("map"));
+    draw("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 14 }, group);
+    draw("text", { x, y }, group).textContent = label;
+    group.onclick = () => explain(name);
+    group.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); explain(name); } };
+    return [name, group];
+  }));
+}
+
+/** Liens parcourus d'un élément à l'autre, dans l'ordre. */
+function route(from, to) {
+  const queue = [[from]];
+  for (const path of queue) {
+    const last = path.at(-1);
+    if (last === to) return path;
+    for (const link of LINKS) {
+      const [a, b] = link.split("-");
+      const other = a === last ? b : b === last ? a : null;
+      if (other && !path.includes(other)) queue.push([...path, other]);
+    }
+  }
+  return [from, to];
+}
+
+function light(active, path = []) {
+  document.querySelectorAll(".pulse").forEach(p => p.remove());
+  for (const [name, node] of Object.entries(nodes)) node.classList.toggle("on", active.includes(name));
+  const used = path.slice(1).map((name, i) => LINKS.find(l => l === `${path[i]}-${name}` || l === `${name}-${path[i]}`));
+  for (const [name, link] of Object.entries(links)) link.classList.toggle("on", used.includes(name));
+  if (path.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const pulse = draw("circle", { class: "pulse", r: 6 }, $("map"));
+    $("map").insertBefore(pulse, nodes.ui);
+    const motion = `M${path.map(n => layout.at[n]).join("L")}`;
+    draw("animateMotion", { path: motion, dur: `${.7 + .5 * path.length}s`, repeatCount: "indefinite" }, pulse);
+  }
+}
+
+function tell(count, title, text) {
+  $("count").textContent = count;
+  $("told-title").textContent = title;
+  $("told-text").textContent = text;
+}
+
+function show() {
+  const steps = SCENARIOS[scenario][1];
+  const [from, to, title, text] = steps[step];
+  light([from, to], route(from, to));
+  tell(`Étape ${step + 1} sur ${steps.length} : ${NODES[from][0]} → ${NODES[to][0]}`, title, text);
+  $("previous").disabled = step === 0;
+  $("next").disabled = step === steps.length - 1;
+}
+
+function explain(name) {
+  light([name]);
+  tell("Rôle", ...NODES[name]);
+  // Les flèches ramènent au scénario là où il en était.
+  $("previous").disabled = $("next").disabled = false;
+  detached = true;
+}
+let detached = false;
+const move = by => {
+  if (!detached) step = Math.min(Math.max(step + by, 0), SCENARIOS[scenario][1].length - 1);
+  detached = false;
+  show();
+};
+$("previous").onclick = () => move(-1);
+$("next").onclick = () => move(1);
+drawMap();
+narrow.addEventListener("change", () => { drawMap(); show(); });
+choices($("scenarios"), SCENARIOS.map(s => s[0]), i => { scenario = i; step = 0; detached = false; show(); })(0);
+
+/* Diagnostic : question et réponses, ou conclusion, explication et commandes. */
+const TRIAGE = {
+  start: { ask: "Que se passe-t-il ?", to: [
+    ["Aucun son, nulle part", "none"],
+    ["Une seule application est muette", "app"],
+    ["Le micro ne capte rien", "mic"],
+    ["Le son sort au mauvais endroit", "place"],
+    ["Le casque Bluetooth sonne comme un téléphone", "call"],
+    ["Un côté est plus fort que l'autre", "balance"],
+    ["Le son est trop faible ou sature", "gain"],
+  ] },
+  none: { ask: "Que montre la fenêtre, ou « hdg-audio » ?", to: [
+    ["PipeWire ne répond pas", "pipewire"], ["WirePlumber est arrêté", "wireplumber"],
+    ["Aucune sortie", "card"], ["Une sortie, et le niveau bouge", "port"], ["Une sortie, mais aucun niveau", "silent"],
+  ] },
+  pipewire: { end: "Le serveur de son est arrêté", why: "Il démarre avec la session, dès qu'un programme en a besoin. La fenêtre se reconnecte seule.",
+    run: "systemctl --user restart pipewire.socket pipewire.service\nsystemctl --user --no-pager status pipewire" },
+  wireplumber: { end: "Plus personne ne relie les applications aux sorties", why: "PipeWire tourne, mais sans son gestionnaire de session.",
+    run: "systemctl --user restart wireplumber.service" },
+  card: { ask: "Que répond « cat /proc/asound/cards » ?", to: [
+    ["Une ou plusieurs cartes", "profile"], ["« no soundcards »", "kernel"],
+  ] },
+  profile: { end: "Le profil de la carte est sans doute désactivé", why: "Une carte dont le profil est « Désactivé » n'offre aucune sortie. En choisir un autre dans la vue Cartes, ou ainsi :",
+    run: "hdg-audio list\nhdg-audio profile CARTE\nhdg-audio profile CARTE PROFIL" },
+  kernel: { end: "Le noyau ne voit aucune carte", why: "Le plus souvent, il manque le micrologiciel des portables récents.",
+    run: "sudo pacman -S --needed sof-firmware alsa-ucm-conf\nsudo dmesg | grep -iE 'snd|sof'" },
+  port: { end: "Le son part vers un autre port", why: "Si le niveau bouge, le signal arrive bien à la sortie. Choisir le bon port, haut-parleurs, casque ou HDMI, dans le détail de la sortie.",
+    run: "hdg-audio port sortie\nhdg-audio port sortie PORT" },
+  silent: { end: "Le signal n'atteint pas la sortie", why: "L'application est en pause, muette, ou reliée ailleurs. Le diagnostic le dit.", run: "hdg-audio doctor" },
+  app: { ask: "Apparaît-elle dans le mélangeur ?", to: [
+    ["Oui", "stream"], ["Non", "absent"],
+  ] },
+  stream: { end: "Vérifier son volume et sa destination", why: "WirePlumber retient le volume, le silence et la destination de chaque application. Un ancien choix peut donc revenir.",
+    run: "hdg-audio mute APPLICATION off\nhdg-audio volume APPLICATION 100\nhdg-audio move APPLICATION default" },
+  absent: { end: "Elle n'a pas ouvert de flux", why: "Une application n'apparaît que lorsqu'elle joue. Si elle joue sans apparaître, elle ne trouve pas le serveur PulseAudio de PipeWire.",
+    run: "sudo pacman -S --needed pipewire-pulse\nsystemctl --user enable --now pipewire-pulse.socket" },
+  mic: { ask: "Le niveau du micro bouge-t-il dans la vue Entrées ?", to: [
+    ["Oui", "wrongmic"], ["Non", "mutedmic"], ["Il n'y a aucun micro", "nomic"],
+  ] },
+  wrongmic: { end: "L'application écoute un autre micro", why: "La déplacer vers le bon, ou choisir celui-ci par défaut.",
+    run: "hdg-audio default MICRO\nhdg-audio move APPLICATION MICRO" },
+  mutedmic: { end: "Le micro est coupé, ou sur le mauvais port", why: "Beaucoup de portables ont aussi une touche ou un cache qui coupe le micro.",
+    run: "hdg-audio mute micro off\nhdg-audio volume micro 100\nhdg-audio port micro" },
+  nomic: { end: "Le profil actif n'a pas de micro", why: "Un casque Bluetooth n'a de micro qu'avec un profil d'appel. Une carte interne demande un profil duplex.",
+    run: "hdg-audio profile CARTE" },
+  place: { ask: "Pour toutes les applications ?", to: [
+    ["Oui", "default"], ["Non, pour une seule", "pinned"],
+  ] },
+  default: { end: "Changer la sortie par défaut", why: "WirePlumber retient ce choix, et y revient quand le périphérique est rebranché.", run: "hdg-audio default SORTIE" },
+  pinned: { end: "Cette application a été placée sur une sortie", why: "Lui faire suivre de nouveau le choix par défaut.", run: "hdg-audio move APPLICATION default" },
+  call: { end: "Le profil d'appel est actif", why: "Le Bluetooth classique ne transporte pas à la fois un micro et un son de haute qualité. Fermer l'application qui utilise le micro du casque, ou choisir un profil haute fidélité.",
+    run: "hdg-audio profile CASQUE\nhdg-audio profile CASQUE a2dp-sink" },
+  balance: { end: "Recentrer la balance", why: "« Recentrer » se trouve dans le détail de la sortie. Vérifier aussi l'application.",
+    run: "hdg-audio balance sortie 0\nhdg-audio balance APPLICATION 0" },
+  gain: { end: "Les volumes se multiplient", why: "Celui de l'application et celui de la sortie s'ajoutent en décibels. Mettre l'application à 100 % et régler la sortie. Au-delà de 100 %, le son est amplifié et peut saturer.",
+    run: "hdg-audio volume APPLICATION 100\nhdg-audio volume sortie 60" },
+};
+const trail = ["start"];
+function ask(focus = true) {
+  const card = TRIAGE[trail.at(-1)];
+  const parts = [make("h3", card.ask ?? card.end, { tabindex: -1 })];
+  if (card.why) parts.push(make("p", card.why));
+  if (card.run) {
+    const pre = make("pre", "", { tabindex: 0 });
+    pre.append(make("code", card.run));
+    parts.push(pre);
+  }
+  if (card.to) {
+    const answers = make("div", "", { class: "answers" });
+    for (const [label, next] of card.to) {
+      const button = make("button", label, { type: "button" });
+      button.onclick = () => { trail.push(next); ask(); };
+      answers.append(button);
+    }
+    parts.push(answers);
+  }
+  if (trail.length > 1) {
+    const back = make("button", "← Revenir à la question précédente", { type: "button", class: "back" });
+    back.onclick = () => { trail.pop(); ask(); };
+    parts.push(back);
+  }
+  $("triage").replaceChildren(...parts);
+  if (focus) parts[0].focus({ preventScroll: true });
+}
+ask(false);
+
+/* Commandes */
+const COMMANDS = [
+  ["hdg-audio", "Résumé : sortie, micro et applications", "état statut"],
+  ["hdg-audio ui --toggle", "Ouvre ou ferme la fenêtre, pour un raccourci clavier", "interface graphique mélangeur"],
+  ["hdg-audio list", "Tous les objets, avec leur identifiant", "applications cartes"],
+  ["hdg-audio show sortie", "Détails d'un objet", "canaux port"],
+  ["hdg-audio volume sortie +5", "Monte de 5 points, sans toucher à la balance", "son fort monter augmenter"],
+  ["hdg-audio volume firefox 60", "Volume d'une application", "son baisser"],
+  ["hdg-audio mute sortie", "Coupe ou rétablit la sortie", "couper silence muet"],
+  ["hdg-audio mute micro on", "Coupe le micro", "couper silence muet"],
+  ["hdg-audio balance sortie -20", "Penche vers la gauche", "droite équilibre"],
+  ["hdg-audio balance sortie 0", "Recentre", "équilibre centre"],
+  ["hdg-audio channels sortie FL=40 FR=60", "Volume de chaque canal", "canaux gauche droite"],
+  ["hdg-audio default casque", "Choisit la sortie ou le micro par défaut", "défaut changer"],
+  ["hdg-audio move firefox casque", "Déplace une application vers une autre sortie", "déplacer destination"],
+  ["hdg-audio move firefox default", "Lui fait suivre la sortie par défaut", "déplacer destination défaut"],
+  ["hdg-audio port sortie", "Ports proposés : haut-parleurs, casque, HDMI", "prise branchement écran"],
+  ["hdg-audio profile casque a2dp-sink-ldac", "Choisit le profil d'une carte, ou le codec Bluetooth", "ldac aptx haute fidélité appel"],
+  ["hdg-audio level micro", "Niveau sonore en direct dans le terminal", "tester vumètre crête"],
+  ["hdg-audio doctor", "Cherche ce qui empêche le son de fonctionner", "panne diagnostic aide"],
+  ["hdg-audio --json | jq .output.volume", "Même information, pour un script", "barre"],
+];
+const plain = text => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+for (const [command, text, words] of COMMANDS) {
+  const item = make("li");
+  item.dataset.words = plain(`${command} ${text} ${words}`);
+  const copy = make("button", "Copier", { type: "button", class: "copy", "aria-label": `Copier « ${command} »` });
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(command);
+      copy.textContent = "Copié";
+    } catch {
+      copy.textContent = "Refusé";
+    }
+    setTimeout(() => { copy.textContent = "Copier"; }, 1500);
+  };
+  item.append(make("code", command), make("span", text), copy);
+  $("commands").append(item);
+}
+$("find").oninput = () => {
+  const words = plain($("find").value).split(/\s+/);
+  let shown = 0;
+  for (const item of $("commands").children) {
+    item.hidden = !words.every(w => item.dataset.words.includes(w));
+    shown += !item.hidden;
+  }
+  $("none").hidden = shown > 0;
+};
+</script>
+</body>
+</html>
