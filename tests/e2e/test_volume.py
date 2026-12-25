@@ -2,7 +2,7 @@
 
 import time
 
-from conftest import until
+from lab import until
 
 SPEAKER = "analog-output-speaker"
 

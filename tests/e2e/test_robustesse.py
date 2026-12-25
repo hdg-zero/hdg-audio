@@ -4,7 +4,7 @@ import subprocess
 import threading
 import time
 
-from conftest import PROGRAM, until
+from lab import PROGRAM, until
 
 SPEAKER = "analog-output-speaker"
 

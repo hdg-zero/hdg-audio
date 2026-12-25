@@ -3,7 +3,7 @@
 import json
 import os
 
-from conftest import PROGRAM, until
+from lab import PROGRAM, until
 
 INTERNAL = "alsa_output.simulee.analog-stereo"
 

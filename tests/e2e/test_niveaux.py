@@ -3,7 +3,7 @@
 import json
 import time
 
-from conftest import until
+from lab import until
 
 
 def meters(lab):

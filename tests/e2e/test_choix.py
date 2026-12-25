@@ -1,6 +1,6 @@
 """Sortie par défaut, déplacement, profils, ports, Bluetooth."""
 
-from conftest import until
+from lab import until
 
 INTERNAL = "alsa_output.simulee.analog-stereo"
 
