@@ -1,0 +1,48 @@
+[package]
+name = "hdg-audio"
+version = "0.1.0"
+description = "Mélangeur PipeWire en fenêtre et en ligne de commande, alternative à pavucontrol"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+repository = "https://github.com/hdg-zero/hdg-audio"
+readme = "README.md"
+keywords = ["pipewire", "wireplumber", "audio", "mixer", "archlinux"]
+categories = ["command-line-utilities", "multimedia::audio"]
+exclude = ["/.github", "/docs", "/packaging", "/tests"]
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.6", default-features = false, features = ["derive", "error-context", "help", "std", "usage", "wrap_help"] }
+clap_complete = "4.6"
+pipewire = "0.10.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+module_name_repetitions = "allow"
+# Les commentaires sont en français : les noms propres n'y sont pas du code.
+doc_markdown = "allow"
+too_many_lines = "allow"
+format_push_string = "allow"
+similar_names = "allow"
+# État décrit par des faits indépendants, tel qu'il est écrit en JSON.
+struct_excessive_bools = "allow"
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+opt-level = "s"
+panic = "abort"
+strip = "symbols"
