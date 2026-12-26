@@ -51,6 +51,7 @@ Les captures de `docs/img` viennent de `scripts/essais.sh ui`, converties avec `
 |:---|:---|:---|
 | `ci.yml` | PR et `main`, si le programme change | Format, clippy, tests, essais sur un vrai PipeWire |
 | `fenetre.yml` | PR et `main`, si la fenêtre change | qmllint, entrée de menu, essais de la fenêtre |
+| `paquet.yml` | PR et `main`, si `packaging` change | Construction et installation du paquet |
 | `pages.yml` | `main`, si `docs` change | Publication de la documentation |
 | `release.yml` | étiquette `v*` | Paquet Arch, sommes de contrôle, attestations |
 
@@ -60,4 +61,4 @@ Un nouveau commit annule l'exécution précédente de la même branche. Seule `m
 
 1. Mettre à jour `version` dans `Cargo.toml` et `pkgver` dans `packaging/PKGBUILD`, puis dater la section du CHANGELOG. Le flux refuse une étiquette qui ne correspond pas aux trois.
 2. Essayer le paquet : `packaging/build.sh dist` le construit et l'installe dans un conteneur Arch, à partir du dernier commit.
-3. Fusionner, puis étiqueter `main` : `git tag v0.1.0 && git push origin v0.1.0`.
+3. Fusionner, attendre que `paquet.yml` soit vert, puis étiqueter `main` : `git tag v0.1.0 && git push origin v0.1.0`.

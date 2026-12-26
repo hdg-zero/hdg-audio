@@ -11,18 +11,20 @@ readonly package=hdg-audio-x86_64.pkg.tar.zst
 
 inside() {
   # Arch ne prend pas en charge les mises à jour partielles : tout est mis à jour.
-  # Les dépendances du paquet viennent du PKGBUILD : leur nom est vérifié au passage.
+  # Les dépendances viennent toutes du PKGBUILD : un oubli y est ainsi détecté.
   local dependencies
   # shellcheck disable=SC1091,SC2154
-  dependencies=$(source /depot/packaging/PKGBUILD && printf '%s\n' "${depends[@]}")
+  dependencies=$(source /depot/packaging/PKGBUILD && printf '%s\n' "${depends[@]}" "${makedepends[@]}")
   # shellcheck disable=SC2086  # un nom de paquet par mot
-  pacman -Syu --noconfirm --needed base-devel cargo git $dependencies
+  pacman -Syu --noconfirm --needed base-devel $dependencies
   # makepkg refuse de tourner en root.
   useradd --create-home constructeur
   git config --system --add safe.directory '*'
-  local work=/home/constructeur/paquet version
+  local work=/home/constructeur/paquet commit version
   mkdir "$work"
-  sed 's|^source=.*|source=("hdg-audio::git+file:///depot")|' /depot/packaging/PKGBUILD > "$work/PKGBUILD"
+  # Le commit est désigné : sur une étiquette, le dépôt n'a pas de branche courante.
+  commit=$(git -C /depot rev-parse HEAD)
+  sed "s|^source=.*|source=(\"hdg-audio::git+file:///depot#commit=$commit\")|" /depot/packaging/PKGBUILD > "$work/PKGBUILD"
   chown -R constructeur "$work"
   SOURCE_DATE_EPOCH=$(git -C /depot log -1 --format=%ct)
   export SOURCE_DATE_EPOCH
